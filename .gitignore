@@ -21,9 +21,6 @@ out/
 # Testing
 coverage/
 
-# Drizzle
-drizzle/meta/
-
 # Local test env / TS build cache
 .env.test
 *.tsbuildinfo
