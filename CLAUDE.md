@@ -96,3 +96,10 @@ src/shared/에서 타입과 검증 스키마를 공유한다.
 ### 검증 단계
 - 구현 완료 후 TEST_CASES.md의 시나리오로 검증
 - 테스트 실패 시 구현을 수정 (명세 오류인 경우 명세 먼저 수정)
+
+## Active Technologies
+- TypeScript 5.9 (strict) + Next.js 15.1.6 (App Router), Zod 3.25, Drizzle ORM 0.38, postgres.js 3.4 (001-create-ticket-api)
+- 로컬 PostgreSQL (001-create-ticket-api)
+
+## Recent Changes
+- 001-create-ticket-api: Added TypeScript 5.9 (strict) + Next.js 15.1.6 (App Router), Zod 3.25, Drizzle ORM 0.38, postgres.js 3.4

@@ -1,0 +1,110 @@
+# docs/API_SPEC.md "1. POST /api/tickets"에 이번 결정을 반영한 설계 계약.
+# 원본은 docs/API_SPEC.md이며, 구현 전에 원본을 먼저 갱신한다.
+openapi: 3.0.3
+info:
+  title: Tika - 티켓 생성
+  version: 1.0.0
+paths:
+  /api/tickets:
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateTicketInput'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ticket'
+        '400':
+          description: |
+            VALIDATION_ERROR. message는 다음 중 하나:
+            제목을 입력해주세요 /
+            제목은 200자 이내로 입력해주세요 /
+            설명은 1000자 이내로 입력해주세요 /
+            우선순위는 LOW, MEDIUM, HIGH 중 선택해주세요 /
+            종료예정일은 오늘 이후 날짜를 선택해주세요 /
+            날짜는 YYYY-MM-DD 형식으로 입력해주세요 /
+            요청 형식이 올바르지 않습니다
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: INTERNAL_ERROR. message는 "서버 내부 오류가 발생했습니다"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+components:
+  schemas:
+    Priority:
+      type: string
+      enum: [LOW, MEDIUM, HIGH]
+    CreateTicketInput:
+      type: object
+      required: [title]
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: 공백만으로 구성할 수 없음
+        description:
+          type: string
+          maxLength: 1000
+        priority:
+          $ref: '#/components/schemas/Priority'
+        plannedStartDate:
+          type: string
+          format: date
+        dueDate:
+          type: string
+          format: date
+          description: Asia/Seoul 기준 오늘 이후(오늘 포함)
+    Ticket:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - title
+        - description
+        - status
+        - priority
+        - position
+        - plannedStartDate
+        - dueDate
+        - startedAt
+        - completedAt
+        - createdAt
+        - updatedAt
+      properties:
+        id: { type: integer }
+        title: { type: string }
+        description: { type: string, nullable: true }
+        status: { type: string, enum: [BACKLOG] }
+        priority:
+          $ref: '#/components/schemas/Priority'
+        position: { type: integer }
+        plannedStartDate: { type: string, format: date, nullable: true }
+        dueDate: { type: string, format: date, nullable: true }
+        startedAt: { type: string, format: date-time, nullable: true }
+        completedAt: { type: string, format: date-time, nullable: true }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    Error:
+      type: object
+      additionalProperties: false
+      required: [error]
+      properties:
+        error:
+          type: object
+          additionalProperties: false
+          required: [code, message]
+          properties:
+            code: { type: string, enum: [VALIDATION_ERROR, INTERNAL_ERROR] }
+            message: { type: string }

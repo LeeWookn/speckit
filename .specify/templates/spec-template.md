@@ -82,6 +82,12 @@
   Fill them out with the right functional requirements.
 -->
 
+<!--
+  Constitution: for API features, reference the endpoint in docs/API_SPEC.md instead of redefining
+  its contract. Errors use { error: { code, message } } with the codes and messages defined there.
+  If the API spec has a gap, add a requirement to update docs/API_SPEC.md first.
+-->
+
 ### Functional Requirements
 
 - **FR-001**: System MUST [specific capability, e.g., "allow users to create accounts"]

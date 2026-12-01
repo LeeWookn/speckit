@@ -3,7 +3,7 @@
 **Branch**: `[###-feature-name]` | **Date**: [DATE] | **Spec**: [link]
 **Input**: Feature specification from `/specs/[###-feature-name]/spec.md`
 
-**Note**: This template is filled in by the `/speckit.plan` command. See `.specify/templates/commands/plan.md` for the execution workflow.
+**Note**: This template is filled in by the `/speckit.plan` command. See `.claude/commands/speckit.plan.md` for the execution workflow.
 
 ## Summary
 
@@ -31,7 +31,21 @@
 
 *GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
 
-[Gates determined based on constitution file]
+Based on `.specify/memory/constitution.md` (v1.1.0). Mark each gate PASS, FAIL, or N/A.
+
+- [ ] **Guardrails**: No forbidden database, Git, package, or file system command is planned;
+      actions that need user approval are identified with a backup or recovery method
+
+- [ ] **I. TypeScript strict**: `strict: true` kept; no `any`, `@ts-ignore`, or `@ts-nocheck`
+- [ ] **II. API contract**: Requests, responses, status codes, and messages match
+      `docs/API_SPEC.md`; spec gaps are fixed in the spec first
+- [ ] **III. Error format**: Every error is `{ error: { code, message } }`, including 500
+      `INTERNAL_ERROR`
+- [ ] **IV. Zod validation**: All client input (body, path, query) is validated with schemas in
+      `src/shared/validations/`
+- [ ] **V. Service layer**: Business logic and DB queries live in `src/server/services/`;
+      Route Handlers stay thin
+- [ ] **Quality gates**: Tests written first; `npm test` and `tsc --noEmit` pass
 
 ## Project Structure
 
