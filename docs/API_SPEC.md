@@ -41,6 +41,8 @@
 | TICKET_NOT_FOUND | 티켓을 찾을 수 없음 |
 | INTERNAL_ERROR | 서버 내부 오류 |
 
+모든 엔드포인트는 처리하지 못한 예외에 500 `INTERNAL_ERROR` "서버 내부 오류가 발생했습니다"를 반환한다.
+
 ### 날짜 필드 구분
 
 | 필드명 | 타입 | 형식 | 입력 주체 | 설명 |
@@ -137,7 +139,9 @@
 - 4개 칼럼(BACKLOG, TODO, IN_PROGRESS, DONE)별로 티켓을 그룹화
 - 각 칼럼 내 정렬: position 오름차순
 - 각 티켓에 `isOverdue` 파생 필드 포함 (`dueDate < 오늘 AND status ≠ DONE`)
-- Done 칼럼: `completedAt` 기준 24시간 이내 티켓만 포함
+- "오늘"은 `Asia/Seoul` 기준 날짜이다
+- Done 칼럼: `completedAt` 기준 24시간 이내(정확히 24시간 포함) 티켓만 포함
+- `total`은 응답에 포함된 티켓 수이다
 
 ### Response 200 OK
 
@@ -222,7 +226,9 @@
 
 | 상태 코드 | 코드 | 조건 | 메시지 |
 |----------|------|------|--------|
+| 400 | VALIDATION_ERROR | 올바르지 않은 ID (양의 정수가 아니거나 2147483647 초과) | "티켓 ID가 올바르지 않습니다" |
 | 404 | TICKET_NOT_FOUND | 존재하지 않는 ID | "티켓을 찾을 수 없습니다" |
+| 500 | INTERNAL_ERROR | 서버 내부 오류 | "서버 내부 오류가 발생했습니다" |
 
 ---
 
@@ -259,7 +265,10 @@
 
 - 전송된 필드만 업데이트 (PATCH)
 - updatedAt 자동 갱신
-- status, position, startedAt, completedAt은 이 API로 수정 불가
+- status, position, startedAt, completedAt은 이 API로 수정 불가 (보내면 무시한다)
+- 빈 객체 `{}`는 허용하며 updatedAt만 갱신한다
+- 날짜는 생성과 같은 규칙을 적용한다 (실제로 존재하는 YYYY-MM-DD, 종료예정일은 Asia/Seoul 기준 오늘 이후)
+- 검사 순서: ID → 요청 본문 → 티켓 존재 여부
 
 ### Response 200 OK
 
@@ -273,7 +282,12 @@
 | 400 | VALIDATION_ERROR | 설명 1000자 초과 | "설명은 1000자 이내로 입력해주세요" |
 | 400 | VALIDATION_ERROR | 잘못된 우선순위 값 | "우선순위는 LOW, MEDIUM, HIGH 중 선택해주세요" |
 | 400 | VALIDATION_ERROR | 과거 종료예정일 | "종료예정일은 오늘 이후 날짜를 선택해주세요" |
+| 400 | VALIDATION_ERROR | 빈 제목, 공백만 입력 | "제목을 입력해주세요" |
+| 400 | VALIDATION_ERROR | 날짜 형식 오류, 존재하지 않는 날짜, 날짜 필드의 타입 오류 | "날짜는 YYYY-MM-DD 형식으로 입력해주세요" |
+| 400 | VALIDATION_ERROR | 해석할 수 없는 본문, 객체가 아닌 본문, title·description의 타입 오류 | "요청 형식이 올바르지 않습니다" |
+| 400 | VALIDATION_ERROR | 올바르지 않은 ID (양의 정수가 아니거나 2147483647 초과) | "티켓 ID가 올바르지 않습니다" |
 | 404 | TICKET_NOT_FOUND | 존재하지 않는 ID | "티켓을 찾을 수 없습니다" |
+| 500 | INTERNAL_ERROR | 서버 내부 오류 | "서버 내부 오류가 발생했습니다" |
 
 ---
 
@@ -322,7 +336,9 @@
 
 | 상태 코드 | 코드 | 조건 | 메시지 |
 |----------|------|------|--------|
+| 400 | VALIDATION_ERROR | 올바르지 않은 ID (양의 정수가 아니거나 2147483647 초과) | "티켓 ID가 올바르지 않습니다" |
 | 404 | TICKET_NOT_FOUND | 존재하지 않는 ID | "티켓을 찾을 수 없습니다" |
+| 500 | INTERNAL_ERROR | 서버 내부 오류 | "서버 내부 오류가 발생했습니다" |
 
 ---
 
@@ -349,7 +365,9 @@
 
 | 상태 코드 | 코드 | 조건 | 메시지 |
 |----------|------|------|--------|
+| 400 | VALIDATION_ERROR | 올바르지 않은 ID (양의 정수가 아니거나 2147483647 초과) | "티켓 ID가 올바르지 않습니다" |
 | 404 | TICKET_NOT_FOUND | 존재하지 않는 ID | "티켓을 찾을 수 없습니다" |
+| 500 | INTERNAL_ERROR | 서버 내부 오류 | "서버 내부 오류가 발생했습니다" |
 
 ---
 
@@ -364,7 +382,7 @@
 |------|------|------|------|
 | ticketId | number | O | 이동할 티켓 ID |
 | status | string | O | 대상 칼럼 (BACKLOG \| TODO \| IN_PROGRESS) |
-| position | number | O | 칼럼 내 새 위치 |
+| position | number | O | 저장할 순서 값 (32비트 정수, 음수 가능). 순번(index)이 아니다 |
 
 > **주의**: status에 `DONE`은 허용하지 않는다. Done 이동은 `PATCH /api/tickets/:id/complete`를 사용한다.
 
@@ -384,14 +402,17 @@
 - updatedAt 자동 갱신
 
 **position 재계산 로직**:
-- 두 카드 사이에 삽입할 때: `(prev + next) / 2`로 계산
-- 간격이 1 미만이면: 해당 칼럼 전체를 1024 간격으로 재정렬
+- 클라이언트가 position을 계산해 보낸다
+- 두 카드 사이에 삽입할 때: `(prev + next) / 2`를 **올림**한 값
+- 간격이 1 미만이면(대상 칼럼의 다른 티켓과 position이 같으면): 서버가 이동한 티켓을 같은 값을 가진 티켓의 **앞**에 두고, 해당 칼럼 전체를 `0, 1024, 2048, …`로 재정렬
+- 그 외에는 받은 position을 그대로 저장
 - 맨 앞 삽입: 첫 번째 카드의 position - 1024
 - 맨 뒤 삽입: 마지막 카드의 position + 1024
 
 **비즈니스 로직 (startedAt)**:
 - TODO로 이동 시: `startedAt = 현재 시각`
-- TODO에서 BACKLOG로 이동 시: `startedAt = null`
+- "TODO로 이동"은 다른 상태에서 TODO가 되는 경우이다 (TODO 안의 순서 변경은 유지)
+- TODO 또는 DONE에서 BACKLOG로 이동 시: `startedAt = null`
 - 그 외 이동: startedAt 변경 없음
 
 **비즈니스 로직 (completedAt)**:
@@ -429,7 +450,9 @@
 | 상태 코드 | 코드 | 조건 | 메시지 |
 |----------|------|------|--------|
 | 400 | VALIDATION_ERROR | 잘못된 status 값 | "상태는 BACKLOG, TODO, IN_PROGRESS 중 선택해주세요" |
+| 400 | VALIDATION_ERROR | 해석할 수 없는 본문, 객체가 아닌 본문, ticketId·position 누락 또는 오류 | "요청 형식이 올바르지 않습니다" |
 | 404 | TICKET_NOT_FOUND | 존재하지 않는 ticketId | "티켓을 찾을 수 없습니다" |
+| 500 | INTERNAL_ERROR | 서버 내부 오류 | "서버 내부 오류가 발생했습니다" |
 
 ---
 

@@ -253,6 +253,7 @@ export type BoardData = Record<TicketStatus, TicketWithMeta[]>;
 |--------|------|
 | status가 TODO로 변경 | startedAt = 현재 시각 |
 | status가 TODO에서 BACKLOG로 변경 | startedAt = null |
+| status가 DONE에서 BACKLOG로 변경 | startedAt = null |
 | TODO가 아닌 상태 간 이동 | startedAt 변경 없음 |
 
 > startedAt은 시스템이 자동 관리하는 필드로, 사용자가 직접 수정할 수 없다.
@@ -277,7 +278,7 @@ export type BoardData = Record<TicketStatus, TicketWithMeta[]>;
 function isOverdue(ticket: Ticket): boolean {
   if (!ticket.dueDate) return false;
   if (ticket.status === 'DONE') return false;
-  const today = new Date().toISOString().split('T')[0]; // YYYY-MM-DD
+  const today = getTodayInSeoul(); // Asia/Seoul 기준 YYYY-MM-DD
   return ticket.dueDate < today;
 }
 ```
@@ -305,8 +306,8 @@ function isDoneVisible(ticket: Ticket): boolean {
 
 - 각 칼럼(status) 내에서 position으로 순서 결정 (오름차순)
 - 새 티켓 생성 시: 해당 칼럼의 `min(position) - 1024` (맨 위 배치)
-- 드래그앤드롭 시: 인접 카드의 position 중간값 계산 `(prev + next) / 2`
-- position 간격이 1 이하로 좁아지면 해당 칼럼 전체 재정렬 (1024 간격)
+- 드래그앤드롭 시: 클라이언트가 인접 카드의 position 중간값 `(prev + next) / 2`를 올림해 전송
+- position 간격이 1 미만이면(같은 칼럼에 같은 값이 있으면) 이동한 티켓을 그 앞에 두고 칼럼 전체 재정렬 (`0, 1024, 2048, …`)
 - 맨 앞 삽입: 첫 번째 카드의 `position - 1024`
 - 맨 뒤 삽입: 마지막 카드의 `position + 1024`
 
