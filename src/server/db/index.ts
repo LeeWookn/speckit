@@ -13,7 +13,10 @@ const globalForDb = globalThis as typeof globalThis & {
   postgresClient?: postgres.Sql;
 };
 
-const client = globalForDb.postgresClient ?? postgres(connectionString);
+// Drizzle은 timestamp 값을 UTC로 해석하므로, DB의 now()도 UTC로 저장되게 세션 시간대를 고정한다.
+const client =
+  globalForDb.postgresClient ??
+  postgres(connectionString, { connection: { TimeZone: 'UTC' } });
 
 if (process.env.NODE_ENV !== 'production') {
   globalForDb.postgresClient = client;

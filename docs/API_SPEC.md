@@ -66,8 +66,8 @@
 | title | string | O | 1~200자, 공백만 불가 | - | 티켓 제목 |
 | description | string | X | 최대 1000자 | null | 상세 설명 |
 | priority | string | X | LOW \| MEDIUM \| HIGH | MEDIUM | 우선순위 |
-| plannedStartDate | string | X | YYYY-MM-DD | null | 시작예정일 |
-| dueDate | string | X | YYYY-MM-DD, 오늘 이후 | null | 종료예정일 |
+| plannedStartDate | string | X | 실제로 존재하는 YYYY-MM-DD | null | 시작예정일 |
+| dueDate | string | X | 실제로 존재하는 YYYY-MM-DD, 오늘 이후(오늘 포함, Asia/Seoul 기준) | null | 종료예정일 |
 
 ```json
 {
@@ -82,8 +82,9 @@
 ### 처리 규칙
 
 - status는 항상 `BACKLOG`로 설정
-- position은 해당 칼럼의 `min(position) - 1024` (맨 위 배치)
+- position은 해당 칼럼의 `min(position) - 1024` (맨 위 배치). 칼럼이 비어 있으면 최솟값을 0으로 보아 `-1024`
 - createdAt, updatedAt 자동 설정
+- 정의되지 않은 필드는 무시한다. 선택 필드는 생략하며, 명시적 `null`은 타입 오류이다
 
 ### Response 201 Created
 
@@ -114,6 +115,11 @@
 | 400 | VALIDATION_ERROR | 설명 1000자 초과 | "설명은 1000자 이내로 입력해주세요" |
 | 400 | VALIDATION_ERROR | 잘못된 우선순위 값 | "우선순위는 LOW, MEDIUM, HIGH 중 선택해주세요" |
 | 400 | VALIDATION_ERROR | 과거 종료예정일 | "종료예정일은 오늘 이후 날짜를 선택해주세요" |
+| 400 | VALIDATION_ERROR | 날짜 형식 오류, 존재하지 않는 날짜(연도 0000 포함), 빈 문자열, 날짜 필드의 타입 오류 | "날짜는 YYYY-MM-DD 형식으로 입력해주세요" |
+| 400 | VALIDATION_ERROR | JSON으로 해석할 수 없는 본문, 객체가 아닌 본문, title·description의 타입 오류 | "요청 형식이 올바르지 않습니다" |
+| 500 | INTERNAL_ERROR | 서버 내부 오류 (내부 정보는 노출하지 않음) | "서버 내부 오류가 발생했습니다" |
+
+> priority의 모든 오류(타입 오류 포함)는 우선순위 메시지를 사용한다. 여러 규칙을 어기면 에러 하나만 반환한다.
 
 ---
 
@@ -460,26 +466,33 @@
 
 ### 생성 스키마 (CreateTicketInput)
 
+`getTodayInSeoul()`은 `Asia/Seoul` 기준 오늘 날짜를 `YYYY-MM-DD`로 반환한다 (`src/shared/utils/date.ts`).
+`isRealDate()`는 연도 0000이 아닌 실제로 존재하는 날짜인지 확인하며, 어떤 문자열에도 예외를 던지지 않는다.
+
 ```typescript
+const INVALID_REQUEST_MESSAGE = '요청 형식이 올바르지 않습니다';
+const INVALID_DATE_MESSAGE = '날짜는 YYYY-MM-DD 형식으로 입력해주세요';
+
+const dateSchema = z.string({ invalid_type_error: INVALID_DATE_MESSAGE })
+  .regex(/^\d{4}-\d{2}-\d{2}$/, INVALID_DATE_MESSAGE)
+  .refine(isRealDate, INVALID_DATE_MESSAGE);
+
 const createTicketSchema = z.object({
-  title: z.string()
+  title: z.string({ required_error: '제목을 입력해주세요', invalid_type_error: INVALID_REQUEST_MESSAGE })
     .min(1, '제목을 입력해주세요')
     .max(200, '제목은 200자 이내로 입력해주세요')
     .refine(val => val.trim().length > 0, '제목을 입력해주세요'),
-  description: z.string()
+  description: z.string({ invalid_type_error: INVALID_REQUEST_MESSAGE })
     .max(1000, '설명은 1000자 이내로 입력해주세요')
     .optional(),
   priority: z.enum(['LOW', 'MEDIUM', 'HIGH'], {
     errorMap: () => ({ message: '우선순위는 LOW, MEDIUM, HIGH 중 선택해주세요' }),
   }).optional(),
-  plannedStartDate: z.string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/)
+  plannedStartDate: dateSchema.optional(),
+  dueDate: dateSchema
+    .refine(val => !isRealDate(val) || val >= getTodayInSeoul(), '종료예정일은 오늘 이후 날짜를 선택해주세요')
     .optional(),
-  dueDate: z.string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/)
-    .refine(val => val >= new Date().toISOString().split('T')[0], '종료예정일은 오늘 이후 날짜를 선택해주세요')
-    .optional(),
-});
+}, { invalid_type_error: INVALID_REQUEST_MESSAGE });
 ```
 
 ### 수정 스키마 (UpdateTicketInput)

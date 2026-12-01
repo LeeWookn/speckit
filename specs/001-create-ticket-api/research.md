@@ -65,8 +65,9 @@
 
 ## R6. 테스트 전략
 
-- **Decision**: API 테스트는 기존 서비스 mock을 사용한다. 500 케이스는 mock이 한 번 실패하도록
-  `jest.spyOn`을 쓰고 테스트 후 복원하며, `console.error`도 mock 처리한다. 서비스 테스트는
+- **Decision**: API 테스트는 기존 서비스 mock을 사용한다. 실패 처리 케이스는 별도 파일
+  (`__tests__/api/tickets.errors.test.ts`)에서 `jest.fn()` factory mock으로 서비스 실패를
+  주입하고 호출 여부를 확인하며, `console.error`는 mock 처리 후 복원한다. 서비스 테스트는
   `jest.mock('@/server/db', factory)`로 쿼리 체인을 대체해 insert에 전달된 값을 확인한다.
 - **Rationale**: 001-10은 position을 흉내 내는 mock이 아니라 실제 서비스 로직으로 검증해야 한다.
   테스트가 로컬 DB 상태에 의존하지 않는다.

@@ -27,3 +27,6 @@ drizzle/meta/
 # Local test env / TS build cache
 .env.test
 *.tsbuildinfo
+
+# Logs
+*.log

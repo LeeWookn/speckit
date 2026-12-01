@@ -33,7 +33,7 @@ contracts/post-tickets.openapi.yaml, quickstart.md
 
 **Purpose**: 작업 전 기준 상태 확인
 
-- [ ] T001 저장소 루트에서 `npm test`와 `npx tsc --noEmit --incremental false`를 실행해 기준
+- [X] T001 저장소 루트에서 `npm test`와 `npx tsc --noEmit --incremental false`를 실행해 기준
   결과를 확인한다(`__tests__/api/tickets.test.ts` 6개 통과 예상). 다르면 중단하고 보고한다.
 
 ---
@@ -44,16 +44,16 @@ contracts/post-tickets.openapi.yaml, quickstart.md
 
 **⚠️ CRITICAL**: 이 단계가 끝나기 전에는 코드를 수정하지 않는다.
 
-- [ ] T002 [P] `docs/API_SPEC.md`의 "1. POST /api/tickets"와 "검증 스키마 (Zod)"의 생성 스키마를
+- [X] T002 [P] `docs/API_SPEC.md`의 "1. POST /api/tickets"와 "검증 스키마 (Zod)"의 생성 스키마를
   `specs/001-create-ticket-api/contracts/post-tickets.openapi.yaml`과 `data-model.md`에 맞게
   갱신한다: 에러 표에 400 "날짜는 YYYY-MM-DD 형식으로 입력해주세요", 400 "요청 형식이 올바르지
   않습니다", 500 `INTERNAL_ERROR` "서버 내부 오류가 발생했습니다" 추가; 타입 오류의 메시지 매핑
   (`research.md` R3); 날짜 실존 검사와 연도 0000 거부; 종료예정일의 "오늘"은 `Asia/Seoul` 기준.
   다른 엔드포인트의 절은 바꾸지 않는다.
-- [ ] T003 [P] `docs/REQUIREMENTS.md`의 FR-001 처리 규칙에서 "칼럼에 티켓이 없을 경우
+- [X] T003 [P] `docs/REQUIREMENTS.md`의 FR-001 처리 규칙에서 "칼럼에 티켓이 없을 경우
   position = 0"을 "-1024 (최솟값을 0으로 간주)"로 고치고, 검증 에러 메시지 표에 T002의 400
   메시지 2종을 추가한다.
-- [ ] T004 [P] `docs/TEST_CASES.md`의 TC-API-001 표에 다음 시나리오를 추가한다: 001-12 날짜 형식
+- [X] T004 [P] `docs/TEST_CASES.md`의 TC-API-001 표에 다음 시나리오를 추가한다: 001-12 날짜 형식
   오류, 001-13 없는 날짜·연도 0000·빈 문자열, 001-14 잘못된 JSON, 001-15 객체가 아닌 본문,
   001-16 타입 오류, 001-17 서비스 예외 500(내부 정보 미노출), 001-18 시스템 필드 무시,
   001-19 `Asia/Seoul` 날짜 경계, 001-20 제목 200자·설명 1000자 허용, 001-21 빈 Backlog의 첫
@@ -72,14 +72,14 @@ contracts/post-tickets.openapi.yaml, quickstart.md
 
 ### Tests for User Story 1 (REQUIRED) ⚠️
 
-- [ ] T005 [P] [US1] `__tests__/services/ticketService.test.ts`를 신규 작성한다
+- [X] T005 [P] [US1] `__tests__/services/ticketService.test.ts`를 신규 작성한다
   (`@jest-environment node`). `jest.mock('@/server/db', factory)`로
   `select().from().where()`와 `insert().values().returning()` 체인을 대체하고 실제
   `ticketService.create`를 호출한다. 검증: min이 `null`이면 values의 position이 -1024(001-21);
   min이 -1024면 -2048(001-10); 생략 입력은 priority `MEDIUM`, description·plannedStartDate·dueDate
   `null`; values에 status·startedAt·completedAt을 지정하지 않음; 반환된 startedAt·completedAt이
   `null`(001-11). **기대 결과: 현재 코드에서 통과** (기존 동작 고정).
-- [ ] T006 [P] [US1] `__tests__/services/dbConnection.test.ts`를 신규 작성한다
+- [X] T006 [P] [US1] `__tests__/services/dbConnection.test.ts`를 신규 작성한다
   (`@jest-environment node`). `postgres`와 `drizzle-orm/postgres-js`를 mock 처리하고,
   `process.env.DATABASE_URL`에 더미 값을 설정한 뒤 `jest.isolateModules`로 `@/server/db`를
   불러온다. `globalThis`의 `postgresClient`는 테스트 전에 제거한다. 검증: `postgres`가
@@ -88,10 +88,10 @@ contracts/post-tickets.openapi.yaml, quickstart.md
 
 ### Implementation for User Story 1
 
-- [ ] T007 [US1] `src/server/db/index.ts`에서
+- [X] T007 [US1] `src/server/db/index.ts`에서
   `postgres(connectionString, { connection: { TimeZone: 'UTC' } })`로 세션 시간대를 고정하고
   이유를 한 줄 주석으로 남긴다(`research.md` R5). T006이 통과해야 한다.
-- [ ] T008 [US1] `npm test`를 실행해 T005, T006과 기존 title-only 테스트(001-1)가 통과하는지
+- [X] T008 [US1] `npm test`를 실행해 T005, T006과 기존 title-only 테스트(001-1)가 통과하는지
   확인한다. T005가 실패할 때만 `src/server/services/ticketService.ts`를 수정한다.
 
 **Checkpoint**: 제목만으로 생성하는 흐름이 서비스 단위에서 확인된다. 실제 시각 값은 T019에서
@@ -108,17 +108,17 @@ contracts/post-tickets.openapi.yaml, quickstart.md
 
 ### Tests for User Story 2 (REQUIRED) ⚠️
 
-- [ ] T009 [P] [US2] `__tests__/shared/date.test.ts`를 신규 작성한다 (`@jest-environment node`).
+- [X] T009 [P] [US2] `__tests__/shared/date.test.ts`를 신규 작성한다 (`@jest-environment node`).
   `@/shared/utils/date`의 `getTodayInSeoul(): string` 검증: `2026-01-31T14:59:59.999Z` →
   `2026-01-31`, `2026-01-31T15:00:00.000Z` → `2026-02-01`, `2026-12-31T15:00:00.000Z` →
   `2027-01-01`. **기대 결과: 실패** (모듈 없음).
-- [ ] T010 [P] [US2] `__tests__/api/tickets.test.ts`에 케이스를 추가한다: 시스템 시각의 서울 날짜와
+- [X] T010 [P] [US2] `__tests__/api/tickets.test.ts`에 케이스를 추가한다: 시스템 시각의 서울 날짜와
   같은 dueDate는 201; 과거인 plannedStartDate는 201; 제목 200자와 설명 1000자는 201(001-20).
   기존 전체 필드 테스트(001-2)는 그대로 둔다. **기대 결과: 현재 코드에서 통과**.
 
 ### Implementation for User Story 2
 
-- [ ] T011 [US2] `src/shared/utils/date.ts`에 `getTodayInSeoul()`을 구현한다.
+- [X] T011 [US2] `src/shared/utils/date.ts`에 `getTodayInSeoul()`을 구현한다.
   `Intl.DateTimeFormat`의 `formatToParts`와 `timeZone: 'Asia/Seoul'`로 `YYYY-MM-DD`를 조합한다
   (`research.md` R1). T009가 통과해야 한다. 스키마에 적용하는 작업은 T015에서 한다.
 
@@ -136,7 +136,7 @@ contracts/post-tickets.openapi.yaml, quickstart.md
 
 ### Tests for User Story 3 (REQUIRED) ⚠️
 
-- [ ] T012 [P] [US3] `__tests__/api/tickets.test.ts`에 400 케이스를 추가하고 `error` 객체를
+- [X] T012 [P] [US3] `__tests__/api/tickets.test.ts`에 400 케이스를 추가하고 `error` 객체를
   `toEqual`로 비교한다: 빈 제목(001-4), 공백 제목(001-5), 설명 1001자(001-7); dueDate와
   plannedStartDate의 `2026/02/15`(001-12); `2026-02-30`, `2026-13-01`, `0000-01-01`, `""`(001-13);
   본문 `null`, `[]`, `"text"`(001-15); `title: 5`, `description: null`, `priority: 5`,
@@ -145,7 +145,7 @@ contracts/post-tickets.openapi.yaml, quickstart.md
   `2026-01-31T14:59:59.999Z`에서 `2026-01-31`은 201. `createRequest`의 매개변수는 `unknown`으로
   넓힌다. **기대 결과**: 날짜 형식·없는 날짜 일부, 객체가 아닌 본문, 타입 오류, 서울 경계의
   거부 케이스는 실패하고 001-4·5·7은 통과.
-- [ ] T013 [P] [US3] `__tests__/api/tickets.errors.test.ts`를 신규 작성한다
+- [X] T013 [P] [US3] `__tests__/api/tickets.errors.test.ts`를 신규 작성한다
   (`@jest-environment node`). 수동 mock 대신
   `jest.mock('@/server/services/ticketService', () => ({ create: jest.fn() }))`를 사용하고
   `beforeEach`에서 mock을 초기화한다. 검증: 깨진 JSON 문자열 `{"title":`은 400
@@ -159,11 +159,11 @@ contracts/post-tickets.openapi.yaml, quickstart.md
 
 ### Implementation for User Story 3
 
-- [ ] T014 [P] [US3] `src/server/middleware/errorResponse.ts`를 신규 작성한다.
+- [X] T014 [P] [US3] `src/server/middleware/errorResponse.ts`를 신규 작성한다.
   `errorResponse(status: number, code: ErrorCode, message: string)`는
   `NextResponse.json({ error: { code, message } }, { status })`를 반환한다. `ErrorCode`는
   `docs/API_SPEC.md`의 에러 코드 3종을 `const` 객체 + `typeof` 패턴으로 정의한다(enum 금지).
-- [ ] T015 [US3] `src/shared/validations/ticket.ts`를 `data-model.md`대로 수정한다(T011 이후):
+- [X] T015 [US3] `src/shared/validations/ticket.ts`를 `data-model.md`대로 수정한다(T011 이후):
   루트 `z.object`와 title·description에 `invalid_type_error` "요청 형식이 올바르지 않습니다"
   (title 누락은 `required_error` 유지); priority의 `errorMap` 유지; 두 날짜 필드가 공유하는 날짜
   스키마(`invalid_type_error`와 정규식, 실존 검사 모두 "날짜는 YYYY-MM-DD 형식으로
@@ -171,12 +171,12 @@ contracts/post-tickets.openapi.yaml, quickstart.md
   실행되므로 어떤 문자열에도 예외를 던지지 않게 `toISOString()` 전에 유효성을 확인하고, 과거
   검사는 날짜가 유효할 때만 실패시킨다(`research.md` R2). 빈 문자열도 거부한다.
   "요청 형식이 올바르지 않습니다"는 `INVALID_REQUEST_MESSAGE`로 export한다.
-- [ ] T016 [US3] `app/api/tickets/route.ts`를 수정한다(T014, T015 이후): `request.json()`을
+- [X] T016 [US3] `app/api/tickets/route.ts`를 수정한다(T014, T015 이후): `request.json()`을
   `unknown`으로 받고 자체 `try/catch`에서 400 `INVALID_REQUEST_MESSAGE` 반환; 검증 실패는 첫
   issue 메시지로 400; `ticketService.create`는 별도 `try/catch`로 감싸 `console.error`로 기록하고
   500 `INTERNAL_ERROR` "서버 내부 오류가 발생했습니다" 반환; 모든 에러는 `errorResponse` 사용.
   position 계산과 DB 접근을 넣지 않는다.
-- [ ] T017 [US3] `npm test`를 실행해 T012, T013을 포함한 모든 테스트가 통과하는지 확인한다.
+- [X] T017 [US3] `npm test`를 실행해 T012, T013을 포함한 모든 테스트가 통과하는지 확인한다.
 
 **Checkpoint**: 세 사용자 스토리의 자동 테스트가 모두 통과한다.
 
@@ -184,10 +184,10 @@ contracts/post-tickets.openapi.yaml, quickstart.md
 
 ## Phase 6: Polish & Cross-Cutting Concerns
 
-- [ ] T018 `npm test`와 `npx tsc --noEmit --incremental false`를 실행한다. 변경 파일에 `any`,
+- [X] T018 `npm test`와 `npx tsc --noEmit --incremental false`를 실행한다. 변경 파일에 `any`,
   `@ts-ignore`, `console.log`가 없는지, `docs/TEST_CASES.md`의 001-1~001-21에 대응하는 테스트가
   있는지 확인한다(SC-001).
-- [ ] T019 `specs/001-create-ticket-api/quickstart.md`의 실제 DB 확인을 수행한다(개발 서버 재시작
+- [X] T019 `specs/001-create-ticket-api/quickstart.md`의 실제 DB 확인을 수행한다(개발 서버 재시작
   후, 로컬 개발 DB만). 개발 DB에 행이 추가됨을 먼저 알린다. position 차이 1024, 생성 시각과
   실제 UTC의 차이 1분 이내(SC-006), 400 요청 뒤 행 수 불변, 서버 재시작 후 데이터 유지(SC-005)를
   기록한다. 응답 시간은 참고값만 기록하고 p95 검증(SC-003)은 미측정으로 보고한다. 확인용 행
